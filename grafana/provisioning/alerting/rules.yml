@@ -1,0 +1,49 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: alertas-contenedores
+    folder: Alertas Grupo 3
+    interval: 1m
+    rules:
+      - uid: cpu-alto-contenedor
+        title: CPU alto por contenedor
+        condition: C
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "El contenedor {{ $labels.name }} superó el 80% de uso de CPU durante más de 1 minuto"
+        data:
+          # A: consulta cruda a Prometheus — % de CPU por contenedor
+          - refId: A
+            datasourceUid: prometheus-ds
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              expr: 'sum(rate(container_cpu_usage_seconds_total{name!=""}[1m])) by (name) * 100'
+              instant: false
+              range: true
+              refId: A
+
+          # B: reduce la serie de tiempo a un único valor (el último dato)
+          - refId: B
+            datasourceUid: "__expr__"
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+              refId: B
+
+          # C: condición — dispara si ese valor supera 80
+          - refId: C
+            datasourceUid: "__expr__"
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [80]
+              refId: C

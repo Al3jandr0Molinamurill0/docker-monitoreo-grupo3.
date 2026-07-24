@@ -1,0 +1,17 @@
+# Configuración global: cada cuánto Prometheus recolecta métricas
+global:
+  scrape_interval: 5s        # frecuencia de recolección de métricas
+  evaluation_interval: 5s    # frecuencia de evaluación de reglas/alertas
+
+# Lista de "targets" (fuentes) que Prometheus va a monitorear
+scrape_configs:
+
+  # Prometheus se monitorea a sí mismo
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # cAdvisor: expone métricas de CPU, memoria, red y disco de cada contenedor
+  - job_name: "cadvisor"
+    static_configs:
+      - targets: ["cadvisor:8080"]
